@@ -35,7 +35,7 @@ header h1{flex:1;margin:0;font:700 18px var(--disp);letter-spacing:-.02em;text-a
 .cp{position:absolute;top:8px;right:8px;font-size:12px;color:#B8C0CF;background:#ffffff18;border-radius:10px;padding:4px 10px}
 .cp:active{background:#ffffff30}
 .think{font-size:14px;color:var(--mut);margin-bottom:8px}.think summary{cursor:pointer;margin-bottom:4px}
-.mut{color:var(--mut);animation:shim 1.6s ease-in-out infinite}
+.mut{color:var(--mut)}
 @keyframes shim{50%{opacity:.45}}
 .err p{color:var(--ink)}.mini{margin-top:6px;padding:8px 14px;border-radius:999px;background:var(--acc);color:var(--accInk);font-weight:600;font-size:14px}
 /* orb */
@@ -95,6 +95,23 @@ dialog input:focus,dialog select:focus{border-color:var(--acc)}
 .word{display:flex;font:700 46px var(--disp);letter-spacing:-.05em}
 .word span{display:inline-block;animation:letter .7s calc(.5s + var(--i)*.08s) var(--ease) both}
 @keyframes letter{from{opacity:0;transform:translateY(60%) rotate(6deg);filter:blur(6px)}}
+/* polish */
+.dots{display:inline-flex;gap:5px;padding:9px 0}.dots i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:dot 1.1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:translateY(-4px) scale(1);opacity:1}}
+header{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#msgs{scroll-padding:16px;-webkit-overflow-scrolling:touch}
+.row.u .bub{box-shadow:0 6px 18px -10px #0006}
+.pill{box-shadow:0 10px 32px -14px #0005}.pill:focus-within{box-shadow:0 10px 32px -14px #0005,0 0 0 3px #FF9F1C33}
+.chip{box-shadow:0 2px 8px -6px #0004}.chip:hover{border-color:var(--acc)}
+.chips .chip{animation:rise .5s var(--ease) both}.chips .chip:nth-child(2){animation-delay:.07s}.chips .chip:nth-child(3){animation-delay:.14s}
+.empty h2,.empty .hero{animation:rise .6s var(--ease) both}
+.it:active{background:var(--bg)}.it b:active{color:var(--ink)}
+.cp,.mini{transition:background .2s,transform .15s}.mini:active{transform:scale(.95)}
+dialog input:focus,dialog select:focus{box-shadow:0 0 0 3px #FF9F1C33}
+.btns button{transition:transform .15s,background .2s}.btns button:active{transform:scale(.97)}
+.body{line-height:1.65}
+@media(hover:none){.chip:hover{border-color:var(--line)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -112,7 +129,7 @@ dialog input:focus,dialog select:focus{border-color:var(--acc)}
 <aside id="drawer"><div class="dh" id="dh"></div><button id="newc">Obrolan baru</button><div id="list"></div></aside>
 <dialog id="dlg"><h3>Pengaturan</h3>
 <label>Penyedia AI</label><select id="prov"></select>
-<label>Model</label><input id="model" autocapitalize="off" autocomplete="off">
+<label>Model</label><input id="model" list="mlist" autocapitalize="off" autocomplete="off" spellcheck="false"><datalist id="mlist"></datalist>
 <label>API key</label><input id="key" type="password" placeholder="Tempel API key" autocomplete="off">
 <div class="hint" id="hint"></div>
 <label>Instruksi sistem</label><input id="sys">
@@ -125,13 +142,14 @@ setTimeout(()=>{$('#splash').classList.add('out');setTimeout(()=>$('#splash').re
 const PROV={
  deepseek:{n:'DeepSeek',url:'https://api.deepseek.com/chat/completions',m:'deepseek-chat',h:'Berbayar. Isi saldo di platform.deepseek.com'},
  groq:{n:'Groq (gratis)',url:'https://api.groq.com/openai/v1/chat/completions',m:'llama-3.3-70b-versatile',h:'Key gratis di console.groq.com'},
- gemini:{n:'Google Gemini (gratis)',url:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',m:'gemini-2.0-flash',h:'Key gratis di aistudio.google.com'},
+ gemini:{n:'Google Gemini (gratis)',url:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',m:'gemini-3.7-flash',o:['gemini-3.7-flash','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-flash-latest'],h:'Key gratis di aistudio.google.com. Model lama (2.0 / 1.5) sudah dipensiunkan Google.'},
  openrouter:{n:'OpenRouter',url:'https://openrouter.ai/api/v1/chat/completions',m:'meta-llama/llama-3.3-70b-instruct:free',h:'Key di openrouter.ai, model berakhiran :free tanpa biaya'}};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 let chats=load('chats',[]),cur=load('cur',null),busy=false;
-let cfg=load('cfg2',{prov:'deepseek',keys:{},models:{},sys:'Kamu Lumi, asisten AI yang ramah dan ringkas. Jawab dalam bahasa yang dipakai pengguna.'});
-const keyOf=p=>cfg.keys[p]||(p==='deepseek'&&window.APP_CONFIG&&APP_CONFIG.apiKey)||'';
-const modelOf=p=>cfg.models[p]||PROV[p].m;
+let cfg=load('cfg2',{prov:'gemini',keys:{},models:{},sys:'Kamu Lumi, asisten AI yang ramah dan ringkas. Jawab dalam bahasa yang dipakai pengguna.'});
+const keyOf=p=>cfg.keys[p]||((window.APP_CONFIG&&((APP_CONFIG.keys&&APP_CONFIG.keys[p])||(p==='deepseek'&&APP_CONFIG.apiKey)))||'');
+const RETIRED=/^gemini-(1\.|2\.0)/;
+const modelOf=p=>{const m=cfg.models[p];return m&&!(p==='gemini'&&RETIRED.test(m))?m:PROV[p].m};
 const save=()=>{localStorage.setItem('chats',JSON.stringify(chats));localStorage.setItem('cur',JSON.stringify(cur));localStorage.setItem('cfg2',JSON.stringify(cfg))};
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 function md(t){
@@ -168,29 +186,41 @@ function renderList(){
 const drawer=on=>{$('#drawer').classList.toggle('on',on);$('#scrim').classList.toggle('on',on)};
 function newChat(){cur=null;save();render();renderList();drawer(false);$('#in').focus()}
 function friendly(m){
-  if(/insufficient balance/i.test(m))return 'Saldo API '+PROV[cfg.prov].n+' habis. Isi saldo, atau ganti ke penyedia gratis (Groq / Gemini) di Pengaturan.';
-  if(/auth|invalid|api key|401|incorrect/i.test(m))return 'API key ditolak. Periksa kembali key di Pengaturan.';
-  if(/rate|quota|429/i.test(m))return 'Batas pemakaian tercapai. Tunggu sebentar lalu coba lagi.';
+  const n=PROV[cfg.prov].n;
+  if(/insufficient balance/i.test(m))return 'Saldo API '+n+' habis. Isi saldo, atau ganti ke penyedia gratis di Pengaturan.';
+  if(/not found|no longer available|is not supported|deprecated|404/i.test(m))return 'Model tidak tersedia (mungkin sudah dipensiunkan). Buka Pengaturan dan pilih model terbaru, mis. '+PROV[cfg.prov].m+'.';
+  if(/api key|api_key|unauthor|permission|401|403|incorrect|invalid/i.test(m))return 'API key ditolak. Periksa kembali key di Pengaturan.';
+  if(/rate|quota|429|exhausted/i.test(m))return 'Batas pemakaian tercapai. Tunggu sebentar lalu coba lagi.';
+  if(/abort|timeout/i.test(m))return 'Server terlalu lama merespons. Coba kirim ulang.';
+  if(/failed to fetch|network|load failed/i.test(m))return 'Tidak ada koneksi internet atau server tidak terjangkau.';
   return 'Gagal terhubung: '+m;
 }
 function reveal(body,msg,done){
-  const tk=msg.content.split(/(\s+)/),step=Math.max(3,Math.ceil(tk.length/90));let i=0;
-  const t=setInterval(()=>{i=Math.min(tk.length,i+step);let p=tk.slice(0,i).join('');if((p.match(/```/g)||[]).length%2)p+='\n```';
-    body.innerHTML=thinkHTML(msg)+md(p);$('#msgs').scrollTop=1e9;if(i>=tk.length){clearInterval(t);done()}},28);
+  const full=msg.content,box=$('#msgs'),t0=performance.now(),dur=Math.min(4200,Math.max(500,full.length*7));
+  const frame=now=>{const k=Math.min(1,(now-t0)/dur),n=Math.floor(full.length*(1-Math.pow(1-k,2)));
+    let p=full.slice(0,n);if((p.match(/```/g)||[]).length%2)p+='\n```';
+    body.innerHTML=thinkHTML(msg)+md(p);
+    if(box.scrollHeight-box.scrollTop-box.clientHeight<140)box.scrollTop=box.scrollHeight;
+    if(k<1)requestAnimationFrame(frame);else{body.innerHTML=thinkHTML(msg)+md(full);done()}};
+  requestAnimationFrame(frame);
 }
 async function send(text){
   const p=cfg.prov,key=keyOf(p);
   if(!key){openSet();return}
   if(!curChat()){const c={id:Date.now()+'',title:text.slice(0,40),msgs:[]};chats.unshift(c);cur=c.id}
   const c=curChat();c.msgs.push({role:'user',content:text});busy=true;render(true);renderList();
-  $('#msgs').insertAdjacentHTML('beforeend','<div class="row a in" id="typing">'+ORB('busy')+'<div class="body mut">Berpikir…</div></div>');$('#msgs').scrollTop=1e9;
+  $('#msgs').insertAdjacentHTML('beforeend','<div class="row a in" id="typing">'+ORB('busy')+'<div class="body mut"><span class="dots"><i></i><i></i><i></i></span></div></div>');$('#msgs').scrollTop=1e9;
   let msg;
   try{
     const hist=c.msgs.filter(m=>!m.err).slice(-20).map(({role,content})=>({role,content}));
-    const r=await fetch(PROV[p].url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:modelOf(p),messages:[{role:'system',content:cfg.sys},...hist]})});
-    const d=await r.json();
-    if(d.error)throw new Error(d.error.message||JSON.stringify(d.error));
-    const m=d.choices[0].message;msg={role:'assistant',content:m.content||'',think:m.reasoning_content||''};
+    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),90000);
+    let r;try{r=await fetch(PROV[p].url,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:modelOf(p),messages:[{role:'system',content:cfg.sys},...hist]})})}finally{clearTimeout(to)}
+    const txt=await r.text();let d;try{d=JSON.parse(txt)}catch(e){throw new Error('HTTP '+r.status+' '+txt.slice(0,160))}
+    const er=Array.isArray(d)?d[0]&&d[0].error:d.error;
+    if(er)throw new Error((er.message||JSON.stringify(er))+(er.code?' ('+er.code+')':''));
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const ch=d.choices&&d.choices[0];if(!ch||!ch.message)throw new Error('Respons kosong dari server');
+    const m=ch.message;msg={role:'assistant',content:m.content||(ch.finish_reason==='content_filter'?'Jawaban diblokir oleh filter keamanan. Coba ubah pertanyaannya.':'(Tidak ada jawaban)'),think:m.reasoning_content||''};
   }catch(e){msg={role:'assistant',err:true,content:friendly(e.message||String(e))}}
   c.msgs.push(msg);save();render(true);
   const fin=()=>{busy=false;upd()};
@@ -209,7 +239,7 @@ $('#list').onclick=e=>{const d=e.target.dataset.del;if(d){chats=chats.filter(c=>
   const it=e.target.closest('.it');if(it){cur=it.dataset.id;save();render();drawer(false)}};
 /* settings */
 $('#prov').innerHTML=Object.entries(PROV).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
-function fillProv(){const p=$('#prov').value;$('#model').value=modelOf(p);$('#key').value=cfg.keys[p]||'';$('#hint').textContent=PROV[p].h}
+function fillProv(){const p=$('#prov').value;$('#model').value=modelOf(p);$('#key').value=cfg.keys[p]||'';$('#hint').textContent=PROV[p].h;$('#mlist').innerHTML=(PROV[p].o||[]).map(o=>'<option value="'+o+'">').join('')}
 function commit(){const p=$('#prov').dataset.p||cfg.prov;cfg.keys[p]=$('#key').value.trim();cfg.models[p]=$('#model').value.trim()||PROV[p].m}
 $('#prov').onchange=()=>{commit();$('#prov').dataset.p=$('#prov').value;fillProv()};
 function openSet(){$('#prov').value=cfg.prov;$('#prov').dataset.p=cfg.prov;fillProv();$('#sys').value=cfg.sys;$('#dlg').showModal()}

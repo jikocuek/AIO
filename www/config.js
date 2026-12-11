@@ -1,1 +1,1 @@
-window.APP_CONFIG = { apiKey: "" };
+window.APP_CONFIG = { keys: { gemini: "", deepseek: "" } };

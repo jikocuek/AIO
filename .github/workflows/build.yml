@@ -17,7 +17,8 @@ jobs:
           java-version: 17
       - name: Build debug APK
         env:
-          KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GEMINI: ${{ secrets.GEMINI_API_KEY }}
+          DEEPSEEK: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
           set -euxo pipefail
           # Cari folder proyek otomatis (kalau zip ter-upload dalam subfolder)
@@ -28,7 +29,7 @@ jobs:
           [ -f package.json ] || { echo "::error::package.json tidak ada"; exit 1; }
           mkdir -p www
           [ -f www/index.html ] || { echo "::error::www/index.html tidak ada"; exit 1; }
-          printf 'window.APP_CONFIG = { apiKey: "%s" };\n' "${KEY:-}" > www/config.js
+          printf 'window.APP_CONFIG = { keys: { gemini: "%s", deepseek: "%s" } };\n' "${GEMINI:-}" "${DEEPSEEK:-}" > www/config.js
           npm install --no-audit --no-fund
           rm -rf android
           npx cap add android
