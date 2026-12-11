@@ -1,0 +1,6 @@
+{
+  "appId": "com.lumi.aichat",
+  "appName": "Lumi AI",
+  "webDir": "www",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}

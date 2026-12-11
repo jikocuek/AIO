@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lumi AI</title>
+<script src="config.js"></script>
+<style>
+:root{--bg:#f5f6f8;--surf:#fff;--ink:#161a23;--mut:#6b7280;--line:#e4e7ec;--acc:#4f46e5;--accT:#fff;--me:#e9e8ff;--code:#0f1320}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1118;--surf:#171b25;--ink:#eceef3;--mut:#8b93a3;--line:#262b38;--acc:#8b87ff;--accT:#0e1118;--me:#26285a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surf);border-bottom:1px solid var(--line)}
+header h1{flex:1;font-size:17px;margin:0;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.ib:active{background:var(--line)}
+#msgs{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+.m{max-width:92%;padding:10px 14px;border-radius:18px;word-wrap:break-word;overflow-wrap:anywhere}
+.m.u{align-self:flex-end;background:var(--me);border-bottom-right-radius:6px;white-space:pre-wrap}
+.m.a{align-self:flex-start;background:var(--surf);border:1px solid var(--line);border-bottom-left-radius:6px}
+.m p{margin:.4em 0}.m p:first-child{margin-top:0}.m p:last-child{margin-bottom:0}
+.m h3,.m h4{margin:.7em 0 .3em}.m ul,.m ol{padding-left:1.3em;margin:.4em 0}
+.m code{background:var(--bg);padding:1px 5px;border-radius:5px;font:13.5px ui-monospace,Menlo,monospace}
+.pre{position:relative;margin:.6em 0}
+.pre pre{margin:0;background:var(--code);color:#e6e9f2;padding:12px;border-radius:12px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,monospace}
+.pre pre code{background:none;padding:0;color:inherit}
+.cp{position:absolute;top:6px;right:6px;font-size:12px;color:#aab;background:#ffffff1a;border-radius:8px;padding:3px 9px}
+.think{font-size:13.5px;color:var(--mut);border-left:3px solid var(--line);padding-left:10px;margin-bottom:8px}
+.dots{display:inline-flex;gap:4px;padding:4px 0}.dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.empty{margin:auto;text-align:center;padding:0 24px}
+.empty h2{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}.empty p{color:var(--mut);margin:0 0 18px}
+.chips{display:flex;flex-direction:column;gap:8px}
+.chip{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:11px 14px;text-align:left}
+.chip:active{border-color:var(--acc)}
+form{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;background:var(--surf);border-top:1px solid var(--line)}
+textarea{flex:1;resize:none;max-height:140px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:10px 16px;font:inherit;outline:none}
+textarea:focus{border-color:var(--acc)}
+#send{width:42px;height:42px;border-radius:50%;background:var(--acc);color:var(--accT);font-size:20px;flex:none}
+#send:disabled{opacity:.4}
+#scrim{position:fixed;inset:0;background:#0006;opacity:0;pointer-events:none;transition:.2s;z-index:5}
+#scrim.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:82%;max-width:320px;background:var(--surf);z-index:6;transform:translateX(-100%);transition:transform .22s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#drawer.on{transform:none}
+#newc{margin:12px;padding:12px;border-radius:14px;background:var(--acc);color:var(--accT);font-weight:600}
+#list{flex:1;overflow-y:auto;padding:0 8px}
+.it{display:flex;align-items:center;border-radius:12px;padding:2px 4px 2px 12px}
+.it.cur{background:var(--bg)}.it span{flex:1;padding:10px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it b{font-weight:400;color:var(--mut);padding:8px 10px}
+dialog{border:0;border-radius:20px;padding:20px;width:90%;max-width:380px;background:var(--surf);color:var(--ink)}
+dialog::backdrop{background:#0007}
+dialog label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+dialog input,dialog select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.row button{padding:10px 16px;border-radius:12px}.row .p{background:var(--acc);color:var(--accT);font-weight:600}
+</style></head><body>
+<div id="app">
+<header><button class="ib" id="menu" aria-label="Riwayat">☰</button><h1 id="title">Lumi</h1>
+<button class="ib" id="set" aria-label="Pengaturan">⚙︎</button></header>
+<div id="msgs"></div>
+<form id="f"><textarea id="in" rows="1" placeholder="Tulis pesan…" enterkeyhint="send"></textarea><button id="send" type="submit" aria-label="Kirim">↑</button></form>
+</div>
+<div id="scrim"></div>
+<aside id="drawer"><button id="newc">+ Obrolan baru</button><div id="list"></div></aside>
+<dialog id="dlg"><h3 style="margin:0">Pengaturan</h3>
+<label>Model</label><select id="model"><option value="deepseek-chat">DeepSeek Chat (cepat)</option><option value="deepseek-reasoner">DeepSeek Reasoner (berpikir)</option></select>
+<label>API key DeepSeek</label><input id="key" type="password" placeholder="sk-…" autocomplete="off">
+<label>Instruksi sistem</label><input id="sys" placeholder="Contoh: jawab singkat dalam bahasa Indonesia">
+<div class="row"><button id="cancel" type="button">Batal</button><button class="p" id="save" type="button">Simpan</button></div></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+let chats=load('chats',[]),cur=load('cur',null),cfg=load('cfg',{model:'deepseek-chat',key:'',sys:'Kamu Lumi, asisten AI yang ramah dan ringkas. Jawab dalam bahasa yang dipakai pengguna.'}),busy=false;
+const save=()=>{localStorage.setItem('chats',JSON.stringify(chats));localStorage.setItem('cur',JSON.stringify(cur));localStorage.setItem('cfg',JSON.stringify(cfg))};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function md(t){
+  const blocks=[];t=esc(t).replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>{blocks.push(c);return '\u0000'+(blocks.length-1)+'\u0000'});
+  const inl=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*\n]+)\*/g,'<i>$1</i>');
+  let out='',lst=null;const close=()=>{if(lst){out+='</'+lst+'>';lst=null}};
+  for(const ln of t.split('\n')){
+    let m;
+    if(m=ln.match(/^\s*[-*]\s+(.*)/)){if(lst!=='ul'){close();out+='<ul>';lst='ul'}out+='<li>'+inl(m[1])+'</li>'}
+    else if(m=ln.match(/^\s*\d+[.)]\s+(.*)/)){if(lst!=='ol'){close();out+='<ol>';lst='ol'}out+='<li>'+inl(m[1])+'</li>'}
+    else if(m=ln.match(/^#{1,4}\s+(.*)/)){close();out+='<h3>'+inl(m[1])+'</h3>'}
+    else if(ln.trim()===''){close()}
+    else{close();out+=/^\u0000\d+\u0000$/.test(ln.trim())?ln.trim():'<p>'+inl(ln)+'</p>'}
+  }close();
+  return out.replace(/\u0000(\d+)\u0000/g,(_,i)=>'<div class="pre"><button class="cp">Salin</button><pre><code>'+blocks[i].replace(/\n$/,'')+'</code></pre></div>');
+}
+const curChat=()=>chats.find(c=>c.id===cur);
+function render(){
+  const c=curChat(),box=$('#msgs');$('#title').textContent=c?c.title:'Lumi';
+  if(!c||!c.msgs.length){box.innerHTML='<div class="empty"><h2>Halo, ada yang bisa dibantu?</h2><p>Tanya apa saja, atau mulai dari sini.</p><div class="chips">'+
+  ['Jelaskan cara kerja blockchain dengan sederhana','Buatkan rencana belajar Python 30 hari','Bantu tulis email izin tidak masuk kerja'].map(s=>'<button class="chip">'+s+'</button>').join('')+'</div></div>';return}
+  box.innerHTML=c.msgs.map(m=>m.role==='user'?'<div class="m u">'+esc(m.content)+'</div>':'<div class="m a">'+(m.think?'<div class="think">'+esc(m.think)+'</div>':'')+md(m.content)+'</div>').join('');
+  box.scrollTop=box.scrollHeight;
+}
+function renderList(){
+  $('#list').innerHTML=chats.map(c=>'<div class="it'+(c.id===cur?' cur':'')+'" data-id="'+c.id+'"><span>'+esc(c.title)+'</span><b data-del="'+c.id+'">✕</b></div>').join('')||'<p style="color:var(--mut);padding:12px">Belum ada riwayat.</p>';
+}
+function drawer(on){$('#drawer').classList.toggle('on',on);$('#scrim').classList.toggle('on',on)}
+function newChat(){cur=null;save();render();renderList();drawer(false);$('#in').focus()}
+async function send(text){
+  const key=cfg.key||(window.APP_CONFIG&&APP_CONFIG.apiKey);
+  if(!key){$('#key').value='';$('#dlg').showModal();return}
+  if(!curChat()){const c={id:Date.now()+'',title:text.slice(0,40),msgs:[]};chats.unshift(c);cur=c.id}
+  const c=curChat();c.msgs.push({role:'user',content:text});busy=true;$('#send').disabled=true;render();renderList();
+  $('#msgs').insertAdjacentHTML('beforeend','<div class="m a" id="typing"><span class="dots"><i></i><i></i><i></i></span></div>');$('#msgs').scrollTop=1e9;
+  try{
+    const body={model:cfg.model,messages:[{role:'system',content:cfg.sys},...c.msgs.slice(-20).map(({role,content})=>({role,content}))]};
+    const r=await fetch('https://api.deepseek.com/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(body)});
+    const d=typeof r.json==='function'?await r.json():r.data;
+    if(d.error)throw new Error(d.error.message||'Permintaan gagal');
+    const m=d.choices[0].message;c.msgs.push({role:'assistant',content:m.content||'',think:m.reasoning_content||''});
+  }catch(e){c.msgs.push({role:'assistant',content:'Gagal terhubung: '+e.message+'\n\nPeriksa koneksi internet dan API key di Pengaturan.'})}
+  busy=false;$('#send').disabled=false;save();render();
+}
+$('#f').onsubmit=e=>{e.preventDefault();const t=$('#in').value.trim();if(!t||busy)return;$('#in').value='';$('#in').style.height='auto';send(t)};
+$('#in').oninput=e=>{e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,140)+'px'};
+$('#msgs').onclick=e=>{
+  if(e.target.classList.contains('chip'))send(e.target.textContent);
+  if(e.target.classList.contains('cp')){navigator.clipboard.writeText(e.target.nextSibling.innerText);e.target.textContent='Tersalin';setTimeout(()=>e.target.textContent='Salin',1200)}
+};
+$('#menu').onclick=()=>{renderList();drawer(true)};$('#scrim').onclick=()=>drawer(false);$('#newc').onclick=newChat;
+$('#list').onclick=e=>{const d=e.target.dataset.del;if(d){chats=chats.filter(c=>c.id!==d);if(cur===d)cur=null;save();render();renderList();return}
+  const it=e.target.closest('.it');if(it){cur=it.dataset.id;save();render();drawer(false)}};
+$('#set').onclick=()=>{$('#model').value=cfg.model;$('#key').value=cfg.key;$('#sys').value=cfg.sys;$('#dlg').showModal()};
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#save').onclick=()=>{cfg={model:$('#model').value,key:$('#key').value.trim(),sys:$('#sys').value};save();$('#dlg').close()};
+render();renderList();
+</script></body></html>
