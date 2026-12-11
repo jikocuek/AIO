@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 jobs:
   build:
@@ -15,15 +15,30 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: npm install
-      - name: Inject API key (from GitHub Secret)
+      - name: Build debug APK
         env:
           KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-        run: printf 'window.APP_CONFIG = { apiKey: "%s" };\n' "$KEY" > www/config.js
-      - run: npx cap add android
-      - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          set -euxo pipefail
+          # Cari folder proyek otomatis (kalau zip ter-upload dalam subfolder)
+          CFG=$(find . -name capacitor.config.json -not -path "*/node_modules/*" | head -1)
+          [ -n "$CFG" ] || { echo "::error::capacitor.config.json tidak ditemukan di repo"; ls -R | head -50; exit 1; }
+          cd "$(dirname "$CFG")"
+          pwd; ls -la
+          [ -f package.json ] || { echo "::error::package.json tidak ada"; exit 1; }
+          mkdir -p www
+          [ -f www/index.html ] || { echo "::error::www/index.html tidak ada"; exit 1; }
+          printf 'window.APP_CONFIG = { apiKey: "%s" };\n' "${KEY:-}" > www/config.js
+          npm install --no-audit --no-fund
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Cari APK
+        run: find . -name "*.apk" -not -path "*/node_modules/*"
       - uses: actions/upload-artifact@v4
         with:
           name: lumi-ai-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/build/outputs/apk/debug/*.apk"
